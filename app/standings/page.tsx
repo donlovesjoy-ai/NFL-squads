@@ -172,12 +172,6 @@ export default async function Standings(){
       <Nav commissioner={commissioner}/>
 
       <h1 style={{textAlign:'center'}}>Standings</h1>
-      {qualified.size>0 && (
-        <p className="muted" style={{textAlign:'center',fontSize:'0.78rem',margin:'-4px 0 18px'}}>
-          * Mathematically qualified for the Championship or Consolation playoff matrix
-        </p>
-      )}
-
       {divisionOrder.map(d=>{
         const title=(names||[]).find((x:any)=>x.division===d)?.division_name || `Division ${d}`
         const rows=(data||[])
@@ -262,7 +256,10 @@ export default async function Standings(){
                           }}
                         >
                           {qualified.has(Number(r.squads.id)) && (
-                            <span title={qualified.get(Number(r.squads.id))==='championship'?'Championship matrix clinched':'Consolation matrix clinched'} style={{fontWeight:900}}>* </span>
+                            <span
+                              title={qualified.get(Number(r.squads.id))==='championship'?'Championship matrix qualified':'Consolation matrix qualified'}
+                              style={{fontWeight:900,color:qualified.get(Number(r.squads.id))==='championship'?'#16803c':'#c62828'}}
+                            >* </span>
                           )}
                           {r.squads.owner_name || '—'}
                         </td>
@@ -326,6 +323,11 @@ export default async function Standings(){
           </section>
         )
       })}
+
+      <div style={{textAlign:'center',fontSize:'0.8rem',margin:'16px auto 30px',lineHeight:1.8}}>
+        <div><span style={{color:'#16803c',fontWeight:900}}>*</span> Championship Matrix Qualification</div>
+        <div><span style={{color:'#c62828',fontWeight:900}}>*</span> Consolation Matrix Qualification</div>
+      </div>
     </main>
   )
 }

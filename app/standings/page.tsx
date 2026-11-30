@@ -9,6 +9,43 @@ function pct(r:any){
   return games ? ((r.wins||0)+(r.pushes||0)*0.5)/games : 0
 }
 
+// Conservative mathematical qualification: a tie at the bracket boundary
+// remains undecided because the season ATS tiebreaker can still change.
+function qualifiedMatrices(rows:any[], games:any[], scheduleComplete:boolean){
+  const qualified=new Map<number,'championship'|'consolation'>()
+  if(!scheduleComplete || !rows.length)return qualified
+
+  const bounds=rows.map((r:any)=>{
+    const squad=r.squads
+    const teamId=Number(squad?.nfl_team_id)
+    const seasonGames=games.filter((g:any)=>
+      Number(g.home_team_id)===teamId || Number(g.away_team_id)===teamId
+    )
+    const played=Number(r.wins||0)+Number(r.losses||0)+Number(r.pushes||0)
+    const remaining=seasonGames.filter((g:any)=>String(g.status||'').toLowerCase()!=='final').length
+    // Missing games or inconsistent records must not trigger premature qualification.
+    const complete=seasonGames.length===14 && played+remaining===14
+    const points=Number(r.wins||0)+Number(r.pushes||0)*0.5
+    return {id:Number(squad?.id),division:Number(squad?.division),
+      min:points,max:points+remaining,complete}
+  })
+
+  if(bounds.length!==16 || bounds.some(b=>!b.complete))return qualified
+
+  for(const team of bounds){
+    const rivals=bounds.filter(b=>b.division===team.division && b.id!==team.id)
+    if(rivals.length!==3)continue
+    // Two rivals cannot catch this team: guaranteed top two.
+    if(rivals.filter(b=>b.max<team.min).length>=2){
+      qualified.set(team.id,'championship')
+    // Two rivals cannot be caught: guaranteed bottom two.
+    }else if(rivals.filter(b=>b.min>team.max).length>=2){
+      qualified.set(team.id,'consolation')
+    }
+  }
+  return qualified
+}
+
 function signed(n:any){
   const x=Number(n||0)
   return x>0 ? `+${x}` : `${x}`
@@ -62,7 +99,8 @@ export default async function Standings(){
 
   const [
     {data},
-    {data:names}
+    {data:names},
+    {data:regularGames,error:regularGamesError}
   ]=await Promise.all([
     supabase
       .from('standings')
@@ -75,6 +113,7 @@ export default async function Standings(){
         squads!inner(
           id,
           user_id,
+          nfl_team_id,
           owner_name,
           squad_name,
           division,
@@ -92,8 +131,21 @@ export default async function Standings(){
       .from('division_names')
       .select('division,division_name')
       .eq('season_year',2026)
-      .order('division')
+      .order('division'),
+
+    supabase
+      .from('games')
+      .select('id,home_team_id,away_team_id,nfl_week,status')
+      .eq('season_year',2026)
+      .gte('nfl_week',1)
+      .lte('nfl_week',15)
   ])
+
+  const qualified=qualifiedMatrices(
+    (data||[]) as any[],
+    (regularGames||[]) as any[],
+    !regularGamesError && !!regularGames
+  )
 
   const myRow:any=(data||[]).find((r:any)=>r.squads?.user_id===user.id)
   const myDivision=myRow?.squads?.division
@@ -120,6 +172,11 @@ export default async function Standings(){
       <Nav commissioner={commissioner}/>
 
       <h1 style={{textAlign:'center'}}>Standings</h1>
+      {qualified.size>0 && (
+        <p className="muted" style={{textAlign:'center',fontSize:'0.78rem',margin:'-4px 0 18px'}}>
+          * Mathematically qualified for the Championship or Consolation playoff matrix
+        </p>
+      )}
 
       {divisionOrder.map(d=>{
         const title=(names||[]).find((x:any)=>x.division===d)?.division_name || `Division ${d}`
@@ -204,6 +261,9 @@ export default async function Standings(){
                             fontWeight:isMe ? 700 : 400
                           }}
                         >
+                          {qualified.has(Number(r.squads.id)) && (
+                            <span title={qualified.get(Number(r.squads.id))==='championship'?'Championship matrix clinched':'Consolation matrix clinched'} style={{fontWeight:900}}>* </span>
+                          )}
                           {r.squads.owner_name || '—'}
                         </td>
 

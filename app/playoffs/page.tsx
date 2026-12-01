@@ -382,13 +382,13 @@ export default async function Playoffs(){
       {!initialized && (
         <>
           <PlayoffPlaceholder
-            title="Championship Bracket"
+            title="Championship Matrix"
             subtitle="1st & 2nd place division squads"
             startPlace={1}
           />
 
           <PlayoffPlaceholder
-            title="Consolation Bracket"
+            title="Consolation Matrix"
             subtitle="3rd & 4th place division squads"
             startPlace={9}
           />
@@ -398,13 +398,13 @@ export default async function Playoffs(){
       {initialized && (
         <>
           <BracketSection
-            title="Championship Bracket"
+            title="Championship Matrix"
             subtitle="Division 1st & 2nd Place Squads · Final Places 1–8"
             entries={championship}
           />
 
           <BracketSection
-            title="Consolation Bracket"
+            title="Consolation Matrix"
             subtitle="Division 3rd & 4th Place Squads · Final Places 9–16"
             entries={consolation}
           />

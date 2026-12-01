@@ -623,7 +623,7 @@ export default async function CommissionerPlayoffs({
               </h2>
 
               <PlayoffGroups
-                title="Championship Bracket"
+                title="Championship Matrix"
                 entries={
                   championship
                 }
@@ -636,7 +636,7 @@ export default async function CommissionerPlayoffs({
               />
 
               <PlayoffGroups
-                title="Consolation Bracket"
+                title="Consolation Matrix"
                 entries={
                   consolation
                 }

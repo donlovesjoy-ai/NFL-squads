@@ -100,7 +100,8 @@ export default async function Standings(){
   const [
     {data},
     {data:names},
-    {data:regularGames,error:regularGamesError}
+    {data:regularGames,error:regularGamesError},
+    {data:playoffEntries,error:playoffEntriesError}
   ]=await Promise.all([
     supabase
       .from('standings')
@@ -138,7 +139,13 @@ export default async function Standings(){
       .select('id,home_team_id,away_team_id,nfl_week,status')
       .eq('season_year',2026)
       .gte('nfl_week',1)
-      .lte('nfl_week',15)
+      .lte('nfl_week',15),
+
+    supabase
+      .from('playoff_round_entries')
+      .select('squad_id,bracket_type')
+      .eq('season_year',2026)
+      .eq('nfl_week',16)
   ])
 
   const qualified=qualifiedMatrices(
@@ -146,6 +153,18 @@ export default async function Standings(){
     (regularGames||[]) as any[],
     !regularGamesError && !!regularGames
   )
+
+  // Once playoffs are initialized, their actual seeded assignments are authoritative.
+  // This also resolves final standings ties that conservative clinching math
+  // deliberately leaves undecided before the regular season finishes.
+  if(!playoffEntriesError && playoffEntries?.length===16){
+    qualified.clear()
+    for(const entry of playoffEntries){
+      if(entry.bracket_type==='championship' || entry.bracket_type==='consolation'){
+        qualified.set(Number(entry.squad_id),entry.bracket_type)
+      }
+    }
+  }
 
   const myRow:any=(data||[]).find((r:any)=>r.squads?.user_id===user.id)
   const myDivision=myRow?.squads?.division

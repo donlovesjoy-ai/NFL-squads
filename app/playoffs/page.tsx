@@ -924,14 +924,16 @@ function BracketSection({
                 )===week
             )
 
-           const groups=[
-            ...new Set(
-              weekRows.map(
-                (r:any)=>
-                  r.group_code
-              )
-            )
-          ]
+          // Render the complete playoff structure even before the prior
+          // round has been graded. Team names appear only after advancement.
+          const codesByWeek:Record<number,string[]>={
+            16:[startPlace===1 ? '1-8' : '9-16'],
+            17:startPlace===1 ? ['1-4','5-8'] : ['9-12','13-16'],
+            18:startPlace===1
+              ? ['1-2','3-4','5-6','7-8']
+              : ['9-10','11-12','13-14','15-16']
+          }
+          const groups=codesByWeek[week]||[]
 
           return (
             <div
@@ -950,21 +952,6 @@ function BracketSection({
               >
                 Week {week}
               </div>
-
-              {groups.length===0 && (
-                <div
-                  className="muted"
-                  style={{
-                    textAlign:'center',
-                    border:'1px dashed rgba(120,120,120,0.35)',
-                    borderRadius:10,
-                    padding:'28px 12px',
-                    marginBottom:16
-                  }}
-                >
-                  Round not populated yet. Teams will advance here after the preceding round is graded.
-                </div>
-              )}
 
               {groups.map(
                 code=>{
@@ -1010,6 +997,7 @@ function BracketSection({
                         groupRows
                       }
                       mySquadId={mySquadId}
+                      expectedSize={week===16 ? 8 : week===17 ? 4 : 2}
                     />
                   )
                 }
@@ -1096,11 +1084,13 @@ function PayoutSlide({
 function GroupCard({
   title,
   rows,
-  mySquadId
+  mySquadId,
+  expectedSize
 }:{
   title:string
   rows:any[]
   mySquadId:number|null
+  expectedSize:number
 }){
   return (
     <div
@@ -1157,6 +1147,15 @@ function GroupCard({
           </thead>
 
           <tbody>
+            {rows.length===0 && Array.from({length:expectedSize},(_,index)=>(
+              <tr key={`pending-${index}`} style={{height:43}}>
+                <td style={{textAlign:'center',opacity:0.3}}>—</td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+              </tr>
+            ))}
             {rows.map(
               (r:any)=>{
 

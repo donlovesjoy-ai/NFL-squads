@@ -496,7 +496,7 @@ export default async function MyPick({
 
         {sp.error==='bad_game_total' && (
           <p className="status">
-            Please enter a valid Game Total Prediction.
+            Enter a nonnegative whole or half-point total (such as 34 or 33.5).
           </p>
         )}
 
@@ -615,7 +615,7 @@ export default async function MyPick({
                 name="game_total_prediction"
                 type="number"
                 min="0"
-                step="any"
+                step="0.5"
                 required
                 disabled={!weekOpen || locked}
                 defaultValue={pick?.game_total_prediction ?? ''}
@@ -640,7 +640,7 @@ export default async function MyPick({
                 }}
               >
                 Predict the total combined points scored in your NFL game.
-                Closest prediction is the first playoff tiebreaker.
+                Enter a whole number or a half-point (for example, 34 or 33.5). Closest prediction is the first playoff tiebreaker.
               </p>
             </div>
           )}

@@ -2,11 +2,8 @@
 
 import { Children, useRef, useState, type ReactNode } from 'react'
 
-/**
- * Three full-width, swipeable playoff rounds. The navigation arrows are
- * intentionally outside the scroll area so they remain visible on phones.
- */
-export default function RoundCarousel({ children }: { children: ReactNode }) {
+/** Swipeable playoff rounds followed by the payout list. */
+export default function RoundCarousel({ children, labels }: { children: ReactNode; labels: string[] }) {
   const panels = Children.toArray(children)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -64,7 +61,7 @@ export default function RoundCarousel({ children }: { children: ReactNode }) {
           ‹
         </button>
         <div aria-live="polite" style={{ textAlign: 'center', fontWeight: 800 }}>
-          Week {16 + active}
+          {labels[active] || `Round ${active + 1}`}
           <div style={{ fontSize: '0.72rem', fontWeight: 500, opacity: 0.7 }}>
             Round {active + 1} of {total} · Swipe or use arrows
           </div>

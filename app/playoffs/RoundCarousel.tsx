@@ -63,7 +63,9 @@ export default function RoundCarousel({ children, labels }: { children: ReactNod
         <div aria-live="polite" style={{ textAlign: 'center', fontWeight: 800 }}>
           {labels[active] || `Round ${active + 1}`}
           <div style={{ fontSize: '0.72rem', fontWeight: 500, opacity: 0.7 }}>
-            Round {active + 1} of {total} · Swipe or use arrows
+            {active < total - 1
+              ? `Round ${active + 1} of ${total - 1} · Swipe or use arrows`
+              : 'Final payouts · Swipe or use arrows'}
           </div>
         </div>
         <button

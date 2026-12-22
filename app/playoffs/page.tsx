@@ -157,40 +157,40 @@ function groupTitle(
       return 'Places 9–16'
 
     case '1-4':
-      return 'Places 1–4'
+      return 'Top Four · Places 1–4'
 
     case '5-8':
-      return 'Places 5–8'
+      return 'Bottom Four · Places 5–8'
 
     case '9-12':
-      return 'Places 9–12'
+      return 'Top Four · Places 9–12'
 
     case '13-16':
-      return 'Places 13–16'
+      return 'Bottom Four · Places 13–16'
 
     case '1-2':
-      return 'SQUADS Bowl'
+      return 'Top Two · SQUADS Bowl'
 
     case '3-4':
-      return '3rd Place Game'
+      return 'Middle Two · Places 3–4'
 
     case '5-6':
-      return '5th Place Game'
+      return 'Bottom Middle Two · Places 5–6'
 
     case '7-8':
-      return '7th Place Game'
+      return 'Bottom Two · Places 7–8'
 
     case '9-10':
-      return '9th Place Game'
+      return 'Top Two · Places 9–10'
 
     case '11-12':
-      return '11th Place Game'
+      return 'Middle Two · Places 11–12'
 
     case '13-14':
-      return '13th Place Game'
+      return 'Bottom Middle Two · Places 13–14'
 
     case '15-16':
-      return '15th Place Game'
+      return 'Bottom Two · Places 15–16'
 
     default:
       return code
@@ -1147,7 +1147,7 @@ function GroupCard({
           </thead>
 
           <tbody>
-            {rows.length===0 && Array.from({length:expectedSize},(_,index)=>(
+            {Array.from({length:Math.max(0,expectedSize-rows.length)},(_,index)=>(
               <tr key={`pending-${index}`} style={{height:43}}>
                 <td style={{textAlign:'center',opacity:0.3}}>—</td>
                 <td style={{textAlign:'center'}}></td>

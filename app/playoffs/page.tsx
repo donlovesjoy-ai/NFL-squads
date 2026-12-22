@@ -375,43 +375,6 @@ export default async function Playoffs(){
         }
       />
 
-      <section
-        className="card"
-        style={{
-          textAlign:'center'
-        }}
-      >
-        <div
-          style={{
-            fontSize:'0.72rem',
-            fontWeight:900,
-            letterSpacing:'0.12em',
-            textTransform:'uppercase',
-            opacity:0.6,
-            marginBottom:5
-          }}
-        >
-          Postseason
-        </div>
-
-        <h1>
-          NFL Squads Playoffs
-        </h1>
-
-        <p>
-          <b>
-            Win → Push → Loss
-          </b>
-        </p>
-
-        <p className="muted">
-          First tiebreaker:
-          closest Game Total prediction.
-          Second tiebreaker:
-          season ATS margin.
-        </p>
-      </section>
-
       {!initialized && (
         <>
           <PlayoffPlaceholder
@@ -445,125 +408,13 @@ export default async function Playoffs(){
               subtitle={matrix.subtitle}
               entries={matrix.entries}
               mySquadId={mySquadId}
+              placements={(placements||[]) as any[]}
+              startPlace={matrix.title==='Championship Matrix' ? 1 : 9}
             />
           ))}
         </>
       )}
 
-      {placements &&
-       placements.length>0 && (
-        <section
-          className="card"
-        >
-          <h2
-            style={{
-              textAlign:'center'
-            }}
-          >
-            Final Placements & Payouts
-          </h2>
-
-          <div
-            style={{
-              overflowX:'auto'
-            }}
-          >
-            <table
-              style={{
-                width:'100%',
-                textAlign:'center'
-              }}
-            >
-              <thead>
-                <tr>
-                  <th>
-                    Place
-                  </th>
-
-                  <th>
-                    Squad
-                  </th>
-
-                  <th>
-                    Payout
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {placements.map(
-                  (p:any)=>(
-                    <tr
-                      key={
-                        p.final_place
-                      }
-                    >
-                      <td
-                        style={{
-                          fontWeight:900
-                        }}
-                      >
-                        {ordinal(
-                          Number(
-                            p.final_place
-                          )
-                        )}
-                      </td>
-
-                      <td>
-                        <div
-                          style={{
-                            display:'flex',
-                            justifyContent:'center',
-                            alignItems:'center',
-                            gap:7
-                          }}
-                        >
-                          <SquadLogo
-                            logoPath={
-                              p.squads
-                                ?.logo_path
-                            }
-                            nflAbbreviation={
-                              p.squads
-                                ?.nfl_teams
-                                ?.abbreviation
-                            }
-                            squadName={
-                              p.squads
-                                ?.squad_name
-                            }
-                            size={28}
-                          />
-
-                          <Link
-                            href={`/squads/${p.squads?.id}`}
-                            style={{color:'inherit',textDecoration:'none'}}
-                          >
-                            <TwoLineSquadName name={p.squads?.squad_name}/>
-                          </Link>
-                        </div>
-                      </td>
-
-                      <td
-                        style={{
-                          fontWeight:900
-                        }}
-                      >
-                        {money(
-                          Number(
-                            p.payout
-                          )
-                        )}
-                      </td>
-                    </tr>
-                  )
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
 
     </main>
   )
@@ -1016,12 +867,16 @@ function BracketSection({
   title,
   subtitle,
   entries,
-  mySquadId
+  mySquadId,
+  placements,
+  startPlace
 }:{
   title:string
   subtitle:string
   entries:any[]
   mySquadId:number|null
+  placements:any[]
+  startPlace:number
 }){
   const weeks=[
     16,
@@ -1057,7 +912,7 @@ function BracketSection({
         </div>
       </div>
 
-      <RoundCarousel>
+      <RoundCarousel labels={['Week 16','Week 17','Week 18','Payouts']}>
       {weeks.map(
         week=>{
 
@@ -1163,8 +1018,73 @@ function BracketSection({
           )
         }
       )}
+      <PayoutSlide placements={placements} startPlace={startPlace}/>
       </RoundCarousel>
     </section>
+  )
+}
+
+function PayoutSlide({
+  placements,
+  startPlace
+}:{
+  placements:any[]
+  startPlace:number
+}){
+  const places=Array.from({length:8},(_,i)=>startPlace+i)
+  return (
+    <div style={{paddingBottom:16,minWidth:0}}>
+      <h3 style={{textAlign:'center',margin:'3px 0 6px'}}>Final Placements & Payouts</h3>
+      <p className="muted" style={{textAlign:'center',fontSize:'0.78rem',margin:'0 0 14px'}}>
+        Final standings appear here as the playoff rounds are completed.
+      </p>
+      <div style={{overflowX:'auto'}}>
+        <table style={{
+          width:'100%',textAlign:'center',borderCollapse:'collapse',
+          fontSize:'0.83rem'
+        }}>
+          <thead>
+            <tr>
+              <th style={{padding:'9px 4px'}}>Place</th>
+              <th style={{padding:'9px 4px'}}>Squad</th>
+              <th style={{padding:'9px 4px'}}>Payout</th>
+            </tr>
+          </thead>
+          <tbody>
+            {places.map(place=>{
+              const p=placements.find((row:any)=>Number(row.final_place)===place)
+              return (
+                <tr key={place} style={{borderTop:'1px solid rgba(120,120,120,0.18)'}}>
+                  <td style={{padding:'10px 4px',fontWeight:900}}>{ordinal(place)}</td>
+                  <td style={{padding:'10px 4px'}}>
+                    {p?.squads?.id ? (
+                      <Link
+                        href={`/squads/${p.squads.id}`}
+                        style={{
+                          display:'flex',alignItems:'center',justifyContent:'center',
+                          gap:6,textDecoration:'none',color:'inherit'
+                        }}
+                      >
+                        <SquadLogo
+                          logoPath={p.squads.logo_path}
+                          nflAbbreviation={p.squads.nfl_teams?.abbreviation}
+                          squadName={p.squads.squad_name}
+                          size={22}
+                        />
+                        <TwoLineSquadName name={p.squads.squad_name}/>
+                      </Link>
+                    ) : <span className="muted">To be determined</span>}
+                  </td>
+                  <td style={{padding:'10px 4px',fontWeight:900}}>
+                    {money(playoffPayout(place))}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 

@@ -9,43 +9,6 @@ function pct(r:any){
   return games ? ((r.wins||0)+(r.pushes||0)*0.5)/games : 0
 }
 
-// Conservative mathematical qualification: a tie at the bracket boundary
-// remains undecided because the season ATS tiebreaker can still change.
-function qualifiedMatrices(rows:any[], games:any[], scheduleComplete:boolean){
-  const qualified=new Map<number,'championship'|'consolation'>()
-  if(!scheduleComplete || !rows.length)return qualified
-
-  const bounds=rows.map((r:any)=>{
-    const squad=r.squads
-    const teamId=Number(squad?.nfl_team_id)
-    const seasonGames=games.filter((g:any)=>
-      Number(g.home_team_id)===teamId || Number(g.away_team_id)===teamId
-    )
-    const played=Number(r.wins||0)+Number(r.losses||0)+Number(r.pushes||0)
-    const remaining=seasonGames.filter((g:any)=>String(g.status||'').toLowerCase()!=='final').length
-    // Missing games or inconsistent records must not trigger premature qualification.
-    const complete=seasonGames.length===14 && played+remaining===14
-    const points=Number(r.wins||0)+Number(r.pushes||0)*0.5
-    return {id:Number(squad?.id),division:Number(squad?.division),
-      min:points,max:points+remaining,complete}
-  })
-
-  if(bounds.length!==16 || bounds.some(b=>!b.complete))return qualified
-
-  for(const team of bounds){
-    const rivals=bounds.filter(b=>b.division===team.division && b.id!==team.id)
-    if(rivals.length!==3)continue
-    // Two rivals cannot catch this team: guaranteed top two.
-    if(rivals.filter(b=>b.max<team.min).length>=2){
-      qualified.set(team.id,'championship')
-    // Two rivals cannot be caught: guaranteed bottom two.
-    }else if(rivals.filter(b=>b.min>team.max).length>=2){
-      qualified.set(team.id,'consolation')
-    }
-  }
-  return qualified
-}
-
 function signed(n:any){
   const x=Number(n||0)
   return x>0 ? `+${x}` : `${x}`
@@ -97,20 +60,22 @@ export default async function Standings(){
 
   const commissioner=profile?.role==='commissioner'
 
+  // Permanent, read-only snapshot taken after all Week 15 games finalized.
+  // Playoff weeks continue to update the live standings used by team pages,
+  // but this page is intentionally the final REGULAR-SEASON record.
   const [
     {data},
-    {data:names},
-    {data:regularGames,error:regularGamesError},
-    {data:playoffEntries,error:playoffEntriesError}
+    {data:names}
   ]=await Promise.all([
     supabase
-      .from('standings')
+      .from('regular_season_final_standings')
       .select(`
         wins,
         losses,
         pushes,
         ats_margin,
-
+        division_rank,
+        matrix_type,
         squads!inner(
           id,
           user_id,
@@ -119,11 +84,7 @@ export default async function Standings(){
           squad_name,
           division,
           logo_path,
-
-          nfl_teams(
-            name,
-            abbreviation
-          )
+          nfl_teams(name,abbreviation)
         )
       `)
       .eq('season_year',2026),
@@ -132,72 +93,13 @@ export default async function Standings(){
       .from('division_names')
       .select('division,division_name')
       .eq('season_year',2026)
-      .order('division'),
-
-    supabase
-      .from('games')
-      .select('id,home_team_id,away_team_id,nfl_week,status')
-      .eq('season_year',2026)
-      .gte('nfl_week',1)
-      .lte('nfl_week',15),
-
-    supabase
-      .from('playoff_round_entries')
-      .select('squad_id,bracket_type')
-      .eq('season_year',2026)
-      .eq('nfl_week',16)
+      .order('division')
   ])
 
-  const qualified=qualifiedMatrices(
-    (data||[]) as any[],
-    (regularGames||[]) as any[],
-    !regularGamesError && !!regularGames
-  )
-
-  // Once all 16 owners have played 14 regular-season games, standings
-  // are FINAL. Resolve every division's two Championship and two Consolation
-  // qualifiers, including ties resolved by ATS margin. The earlier clinch
-  // calculation is intentionally conservative before the season ends.
-  const seasonRows=(data||[]) as any[]
-  const seasonFinished=seasonRows.length===16 &&
-    seasonRows.every(r=>
-      Number(r.wins||0)+Number(r.losses||0)+Number(r.pushes||0)===14
-    ) &&
-    [1,2,3,4].every(division=>
-      seasonRows.filter(r=>Number(r.squads?.division)===division).length===4
-    )
-
-  if(seasonFinished){
-    qualified.clear()
-    for(const division of [1,2,3,4]){
-      const ordered=seasonRows
-        .filter(r=>Number(r.squads?.division)===division)
-        .sort((a,b)=>
-          pct(b)-pct(a) ||
-          Number(b.ats_margin||0)-Number(a.ats_margin||0) ||
-          Number(a.squads.id)-Number(b.squads.id)
-        )
-      ordered.forEach((row,index)=>
-        qualified.set(Number(row.squads.id),
-          index<2 ? 'championship' : 'consolation')
-      )
-    }
-  }
-
-  // Finalized playoff entries take precedence when the complete set is
-  // available, ensuring Standings and Playoffs agree on every owner.
-  const finalEntries=playoffEntries||[]
-  const validFinalEntries=!playoffEntriesError &&
-    finalEntries.length===16 &&
-    new Set(finalEntries.map(entry=>Number(entry.squad_id))).size===16 &&
-    finalEntries.filter(entry=>entry.bracket_type==='championship').length===8 &&
-    finalEntries.filter(entry=>entry.bracket_type==='consolation').length===8
-
-  if(validFinalEntries){
-    qualified.clear()
-    for(const entry of finalEntries){
-      qualified.set(Number(entry.squad_id),
-        entry.bracket_type as 'championship'|'consolation')
+  const qualified=new Map<number,'championship'|'consolation'>()
+  for(const row of (data||[]) as any[]){
+    if(row.matrix_type==='championship' || row.matrix_type==='consolation'){
+      qualified.set(Number(row.squads?.id),row.matrix_type)
     }
   }
 
@@ -226,11 +128,14 @@ export default async function Standings(){
       <Nav commissioner={commissioner}/>
 
       <h1 style={{textAlign:'center'}}>Standings</h1>
+      <p className="muted" style={{textAlign:'center',marginTop:-6,marginBottom:18}}>
+        Final 2026 Regular-Season Standings · Weeks 1–15
+      </p>
       {divisionOrder.map(d=>{
         const title=(names||[]).find((x:any)=>x.division===d)?.division_name || `Division ${d}`
         const rows=(data||[])
           .filter((r:any)=>r.squads?.division===d)
-          .sort((a:any,b:any)=>pct(b)-pct(a) || Number(b.ats_margin)-Number(a.ats_margin))
+          .sort((a:any,b:any)=>Number(a.division_rank)-Number(b.division_rank))
 
         return (
           <section

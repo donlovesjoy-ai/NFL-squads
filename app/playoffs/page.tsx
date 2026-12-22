@@ -1,7 +1,9 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Nav } from '../components'
 import SquadLogo from '../components/SquadLogo'
+import RoundCarousel from './RoundCarousel'
 
 function money(
   n:number
@@ -534,7 +536,12 @@ export default async function Playoffs(){
                             size={28}
                           />
 
-                          <TwoLineSquadName name={p.squads?.squad_name}/>
+                          <Link
+                            href={`/squads/${p.squads?.id}`}
+                            style={{color:'inherit',textDecoration:'none'}}
+                          >
+                            <TwoLineSquadName name={p.squads?.squad_name}/>
+                          </Link>
                         </div>
                       </td>
 
@@ -1050,6 +1057,7 @@ function BracketSection({
         </div>
       </div>
 
+      <RoundCarousel>
       {weeks.map(
         week=>{
 
@@ -1061,13 +1069,7 @@ function BracketSection({
                 )===week
             )
 
-          if(
-            weekRows.length===0
-          ){
-            return null
-          }
-
-          const groups=[
+           const groups=[
             ...new Set(
               weekRows.map(
                 (r:any)=>
@@ -1093,6 +1095,21 @@ function BracketSection({
               >
                 Week {week}
               </div>
+
+              {groups.length===0 && (
+                <div
+                  className="muted"
+                  style={{
+                    textAlign:'center',
+                    border:'1px dashed rgba(120,120,120,0.35)',
+                    borderRadius:10,
+                    padding:'28px 12px',
+                    marginBottom:16
+                  }}
+                >
+                  Round not populated yet. Teams will advance here after the preceding round is graded.
+                </div>
+              )}
 
               {groups.map(
                 code=>{
@@ -1146,6 +1163,7 @@ function BracketSection({
           )
         }
       )}
+      </RoundCarousel>
     </section>
   )
 }
@@ -1260,7 +1278,19 @@ function GroupCard({
                           squadName={r.squads?.squad_name}
                           size={22}
                         />
-                        <TwoLineSquadName name={r.squads?.squad_name}/>
+                        <Link
+                          href={`/squads/${r.squad_id}`}
+                          aria-label={`View ${r.squads?.squad_name || 'squad'} team page`}
+                          style={{
+                            color:'inherit',
+                            textDecoration:'none',
+                            display:'inline-flex',
+                            alignItems:'center',
+                            borderRadius:5
+                          }}
+                        >
+                          <TwoLineSquadName name={r.squads?.squad_name}/>
+                        </Link>
                       </div>
                     </td>
 

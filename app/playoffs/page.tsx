@@ -1175,6 +1175,8 @@ function GroupCard({
             width:'100%',
             textAlign:'center',
             tableLayout:'fixed',
+            borderCollapse:'separate',
+            borderSpacing:0,
             fontSize:'0.82rem'
           }}
         >

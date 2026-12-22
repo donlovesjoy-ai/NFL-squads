@@ -92,6 +92,16 @@ export async function submitPick(
           rawGameTotal
         )
 
+  // Server-side enforcement also covers clients that bypass HTML step validation.
+  if(
+    gameTotalPrediction!==null &&
+    (!Number.isFinite(gameTotalPrediction) ||
+     gameTotalPrediction<0 ||
+     !Number.isInteger(gameTotalPrediction*2))
+  ){
+    redirect('/my-pick?error=bad_game_total')
+  }
+
   const {
     error
   }=

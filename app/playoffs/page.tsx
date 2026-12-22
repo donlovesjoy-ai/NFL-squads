@@ -1040,9 +1040,14 @@ function PayoutSlide({
       </p>
       <div style={{overflowX:'auto'}}>
         <table style={{
-          width:'100%',textAlign:'center',borderCollapse:'collapse',
-          fontSize:'0.83rem'
+          width:'100%',tableLayout:'fixed',textAlign:'center',
+          borderCollapse:'collapse',fontSize:'0.83rem'
         }}>
+          <colgroup>
+            <col style={{width:'22%'}}/>
+            <col style={{width:'53%'}}/>
+            <col style={{width:'25%'}}/>
+          </colgroup>
           <thead>
             <tr>
               <th style={{padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>Place</th>
@@ -1055,8 +1060,8 @@ function PayoutSlide({
               const p=placements.find((row:any)=>Number(row.final_place)===place)
               return (
                 <tr key={place} style={{borderTop:'1px solid rgba(120,120,120,0.18)'}}>
-                  <td style={{padding:'10px 4px',fontWeight:900}}>{ordinal(place)}</td>
-                  <td style={{padding:'10px 4px'}}>
+                  <td style={{padding:'10px 4px',fontWeight:900,textAlign:'center',verticalAlign:'middle'}}>{ordinal(place)}</td>
+                  <td style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>
                     {p?.squads?.id ? (
                       <Link
                         href={`/squads/${p.squads.id}`}
@@ -1075,7 +1080,7 @@ function PayoutSlide({
                       </Link>
                     ) : null}
                   </td>
-                  <td style={{padding:'10px 4px',fontWeight:900}}>
+                  <td style={{padding:'10px 4px',fontWeight:900,textAlign:'center',verticalAlign:'middle',fontVariantNumeric:'tabular-nums'}}>
                     {money(playoffPayout(place))}
                   </td>
                 </tr>
@@ -1183,6 +1188,8 @@ function GroupCard({
                     <td
                       style={{
                         fontWeight:900,
+                        textAlign:'center',
+                        verticalAlign:'middle',
                         ...cellOutline('first')
                       }}
                     >
@@ -1190,7 +1197,7 @@ function GroupCard({
                         ?? '—'}
                     </td>
 
-                    <td style={{...cellOutline('middle'),padding:'9px 4px'}}>
+                    <td style={{...cellOutline('middle'),padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:7}}>
                         <SquadLogo
                           logoPath={r.squads?.logo_path}
@@ -1219,20 +1226,22 @@ function GroupCard({
                         color:
                           result.color,
                         fontWeight:900,
+                        textAlign:'center',
+                        verticalAlign:'middle',
                         ...cellOutline('middle')
                       }}
                     >
                       {result.label}
                     </td>
 
-                    <td style={cellOutline('middle')}>
+                    <td style={{...cellOutline('middle'),textAlign:'center',verticalAlign:'middle',fontVariantNumeric:'tabular-nums'}}>
                       {
                         r.game_total_prediction
                         ?? '—'
                       }
                     </td>
 
-                    <td style={cellOutline('last')}>
+                    <td style={{...cellOutline('last'),textAlign:'center',verticalAlign:'middle',fontVariantNumeric:'tabular-nums'}}>
                       {
                         r.total_error
                         ?? '—'

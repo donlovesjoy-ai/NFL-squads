@@ -231,6 +231,7 @@ export default async function Playoffs(){
           squads(
             id,
             squad_name,
+            user_id,
             logo_path,
 
             nfl_teams(
@@ -315,6 +316,15 @@ export default async function Playoffs(){
   const initialized=
     rows.length>0
 
+  const myEntry=rows.find(
+    (r:any)=>r.squads?.user_id===user.id
+  )
+  const mySquadId=myEntry
+    ? Number(myEntry.squad_id)
+    : null
+  // Match Standings: show the signed-in owner's matrix first.
+  const ownConsolation=myEntry?.bracket_type==='consolation'
+
   return (
     <main className="wrap">
 
@@ -382,32 +392,38 @@ export default async function Playoffs(){
       {!initialized && (
         <>
           <PlayoffPlaceholder
-            title="Championship Matrix"
-            subtitle="1st & 2nd place division squads"
-            startPlace={1}
-          />
-
-          <PlayoffPlaceholder
             title="Consolation Matrix"
             subtitle="3rd & 4th place division squads"
             startPlace={9}
+          />
+          <PlayoffPlaceholder
+            title="Championship Matrix"
+            subtitle="1st & 2nd place division squads"
+            startPlace={1}
           />
         </>
       )}
 
       {initialized && (
         <>
-          <BracketSection
-            title="Championship Matrix"
-            subtitle="Division 1st & 2nd Place Squads · Final Places 1–8"
-            entries={championship}
-          />
-
-          <BracketSection
-            title="Consolation Matrix"
-            subtitle="Division 3rd & 4th Place Squads · Final Places 9–16"
-            entries={consolation}
-          />
+          {(ownConsolation
+            ? [
+                {title:'Consolation Matrix',subtitle:'Division 3rd & 4th Place Squads · Final Places 9–16',entries:consolation},
+                {title:'Championship Matrix',subtitle:'Division 1st & 2nd Place Squads · Final Places 1–8',entries:championship}
+              ]
+            : [
+                {title:'Championship Matrix',subtitle:'Division 1st & 2nd Place Squads · Final Places 1–8',entries:championship},
+                {title:'Consolation Matrix',subtitle:'Division 3rd & 4th Place Squads · Final Places 9–16',entries:consolation}
+              ]
+          ).map(matrix=>(
+            <BracketSection
+              key={matrix.title}
+              title={matrix.title}
+              subtitle={matrix.subtitle}
+              entries={matrix.entries}
+              mySquadId={mySquadId}
+            />
+          ))}
         </>
       )}
 
@@ -976,11 +992,13 @@ function ResultSlot({
 function BracketSection({
   title,
   subtitle,
-  entries
+  entries,
+  mySquadId
 }:{
   title:string
   subtitle:string
   entries:any[]
+  mySquadId:number|null
 }){
   const weeks=[
     16,
@@ -1103,6 +1121,7 @@ function BracketSection({
                       rows={
                         groupRows
                       }
+                      mySquadId={mySquadId}
                     />
                   )
                 }
@@ -1117,10 +1136,12 @@ function BracketSection({
 
 function GroupCard({
   title,
-  rows
+  rows,
+  mySquadId
 }:{
   title:string
   rows:any[]
+  mySquadId:number|null
 }){
   return (
     <div
@@ -1193,6 +1214,22 @@ function GroupCard({
                   resultStyle(
                     r.result_code
                   )
+                const isMe=Number(r.squad_id)===mySquadId
+                const cellOutline=(position:'first'|'middle'|'last')=>
+                  isMe ? {
+                    borderTop:'2px solid #111',
+                    borderBottom:'2px solid #111',
+                    ...(position==='first' ? {
+                      borderLeft:'2px solid #111',
+                      borderTopLeftRadius:10,
+                      borderBottomLeftRadius:10
+                    } : {}),
+                    ...(position==='last' ? {
+                      borderRight:'2px solid #111',
+                      borderTopRightRadius:10,
+                      borderBottomRightRadius:10
+                    } : {})
+                  } : {}
 
                 return (
                   <tr
@@ -1200,14 +1237,15 @@ function GroupCard({
                   >
                     <td
                       style={{
-                        fontWeight:900
+                        fontWeight:900,
+                        ...cellOutline('first')
                       }}
                     >
                       {r.group_rank
                         ?? '—'}
                     </td>
 
-                    <td>
+                    <td style={cellOutline('middle')}>
                       <div
                         style={{
                           display:'flex',
@@ -1246,27 +1284,28 @@ function GroupCard({
                       style={{
                         color:
                           result.color,
-                        fontWeight:900
+                        fontWeight:900,
+                        ...cellOutline('middle')
                       }}
                     >
                       {result.label}
                     </td>
 
-                    <td>
+                    <td style={cellOutline('middle')}>
                       {
                         r.game_total_prediction
                         ?? '—'
                       }
                     </td>
 
-                    <td>
+                    <td style={cellOutline('middle')}>
                       {
                         r.total_error
                         ?? '—'
                       }
                     </td>
 
-                    <td>
+                    <td style={cellOutline('last')}>
                       {signed(
                         r.season_ats_margin
                       )}

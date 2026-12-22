@@ -1189,7 +1189,6 @@ function GroupCard({
         <table
           style={{
             width:'100%',
-            minWidth:520,
             textAlign:'center',
             tableLayout:'fixed',
             borderCollapse:'separate',

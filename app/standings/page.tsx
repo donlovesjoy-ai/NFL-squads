@@ -154,15 +154,50 @@ export default async function Standings(){
     !regularGamesError && !!regularGames
   )
 
-  // Once playoffs are initialized, their actual seeded assignments are authoritative.
-  // This also resolves final standings ties that conservative clinching math
-  // deliberately leaves undecided before the regular season finishes.
-  if(!playoffEntriesError && playoffEntries?.length===16){
+  // Once all 16 owners have played 14 regular-season games, standings
+  // are FINAL. Resolve every division's two Championship and two Consolation
+  // qualifiers, including ties resolved by ATS margin. The earlier clinch
+  // calculation is intentionally conservative before the season ends.
+  const seasonRows=(data||[]) as any[]
+  const seasonFinished=seasonRows.length===16 &&
+    seasonRows.every(r=>
+      Number(r.wins||0)+Number(r.losses||0)+Number(r.pushes||0)===14
+    ) &&
+    [1,2,3,4].every(division=>
+      seasonRows.filter(r=>Number(r.squads?.division)===division).length===4
+    )
+
+  if(seasonFinished){
     qualified.clear()
-    for(const entry of playoffEntries){
-      if(entry.bracket_type==='championship' || entry.bracket_type==='consolation'){
-        qualified.set(Number(entry.squad_id),entry.bracket_type)
-      }
+    for(const division of [1,2,3,4]){
+      const ordered=seasonRows
+        .filter(r=>Number(r.squads?.division)===division)
+        .sort((a,b)=>
+          pct(b)-pct(a) ||
+          Number(b.ats_margin||0)-Number(a.ats_margin||0) ||
+          Number(a.squads.id)-Number(b.squads.id)
+        )
+      ordered.forEach((row,index)=>
+        qualified.set(Number(row.squads.id),
+          index<2 ? 'championship' : 'consolation')
+      )
+    }
+  }
+
+  // Finalized playoff entries take precedence when the complete set is
+  // available, ensuring Standings and Playoffs agree on every owner.
+  const finalEntries=playoffEntries||[]
+  const validFinalEntries=!playoffEntriesError &&
+    finalEntries.length===16 &&
+    new Set(finalEntries.map(entry=>Number(entry.squad_id))).size===16 &&
+    finalEntries.filter(entry=>entry.bracket_type==='championship').length===8 &&
+    finalEntries.filter(entry=>entry.bracket_type==='consolation').length===8
+
+  if(validFinalEntries){
+    qualified.clear()
+    for(const entry of finalEntries){
+      qualified.set(Number(entry.squad_id),
+        entry.bracket_type as 'championship'|'consolation')
     }
   }
 

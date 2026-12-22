@@ -1045,9 +1045,9 @@ function PayoutSlide({
         }}>
           <thead>
             <tr>
-              <th style={{padding:'9px 4px'}}>Place</th>
-              <th style={{padding:'9px 4px'}}>Squad</th>
-              <th style={{padding:'9px 4px'}}>Payout</th>
+              <th style={{padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>Place</th>
+              <th style={{padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>Squad</th>
+              <th style={{padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>Payout</th>
             </tr>
           </thead>
           <tbody>
@@ -1073,7 +1073,7 @@ function PayoutSlide({
                         />
                         <TwoLineSquadName name={p.squads.squad_name}/>
                       </Link>
-                    ) : <span className="muted">To be determined</span>}
+                    ) : null}
                   </td>
                   <td style={{padding:'10px 4px',fontWeight:900}}>
                     {money(playoffPayout(place))}
@@ -1143,11 +1143,11 @@ function GroupCard({
           </colgroup>
           <thead>
             <tr>
-              <th style={{padding:'10px 4px'}}>Rank</th>
-              <th style={{padding:'10px 4px'}}>Squad</th>
-              <th style={{padding:'10px 4px'}}>Result</th>
-              <th style={{padding:'10px 4px'}}>Total</th>
-              <th style={{padding:'10px 4px'}}>Diff</th>
+              <th style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>Rank</th>
+              <th style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>Squad</th>
+              <th style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>Result</th>
+              <th style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>Total</th>
+              <th style={{padding:'10px 4px',textAlign:'center',verticalAlign:'middle'}}>Diff</th>
             </tr>
           </thead>
 

@@ -88,6 +88,27 @@ function signed(
     : `${x}`
 }
 
+function squadNameParts(fullName:any){
+  const value=String(fullName||'').trim()
+  const cities=['Los Angeles (N)','Los Angeles (A)','Los Angeles','San Francisco','New England','Tampa Bay','Kansas City','New York','Green Bay','New Orleans','Las Vegas']
+  const city=cities.find(c=>value.startsWith(c+' '))
+  if(city) return {city,nickname:value.slice(city.length+1)}
+  const firstSpace=value.indexOf(' ')
+  if(firstSpace<0) return {city:value,nickname:' '}
+  return {city:value.slice(0,firstSpace),nickname:value.slice(firstSpace+1)}
+}
+
+function TwoLineSquadName({name}:{name:any}){
+  const parts=squadNameParts(name)
+  const lineStyle={display:'block' as const,whiteSpace:'nowrap' as const,lineHeight:1.14}
+  return (
+    <span style={{display:'flex',flexDirection:'column',alignItems:'center',minWidth:0,fontWeight:800,fontSize:'0.78rem'}}>
+      <span style={lineStyle}>{parts.city}</span>
+      <span style={lineStyle}>{parts.nickname}</span>
+    </span>
+  )
+}
+
 function resultStyle(
   result:any
 ){
@@ -513,12 +534,7 @@ export default async function Playoffs(){
                             size={28}
                           />
 
-                          <b>
-                            {
-                              p.squads
-                                ?.squad_name
-                            }
-                          </b>
+                          <TwoLineSquadName name={p.squads?.squad_name}/>
                         </div>
                       </td>
 
@@ -1173,38 +1189,28 @@ function GroupCard({
         <table
           style={{
             width:'100%',
+            minWidth:520,
             textAlign:'center',
             tableLayout:'fixed',
             borderCollapse:'separate',
             borderSpacing:0,
-            fontSize:'0.82rem'
+            fontSize:'0.78rem'
           }}
         >
+          <colgroup>
+            <col style={{width:'10%'}}/>
+            <col style={{width:'43%'}}/>
+            <col style={{width:'17%'}}/>
+            <col style={{width:'15%'}}/>
+            <col style={{width:'15%'}}/>
+          </colgroup>
           <thead>
             <tr>
-              <th>
-                Rank
-              </th>
-
-              <th>
-                Squad
-              </th>
-
-              <th>
-                Result
-              </th>
-
-              <th>
-                Total
-              </th>
-
-              <th>
-                Diff
-              </th>
-
-              <th>
-                ATS
-              </th>
+              <th style={{padding:'10px 4px'}}>Rank</th>
+              <th style={{padding:'10px 4px'}}>Squad</th>
+              <th style={{padding:'10px 4px'}}>Result</th>
+              <th style={{padding:'10px 4px'}}>Total</th>
+              <th style={{padding:'10px 4px'}}>Diff</th>
             </tr>
           </thead>
 
@@ -1247,38 +1253,15 @@ function GroupCard({
                         ?? '—'}
                     </td>
 
-                    <td style={cellOutline('middle')}>
-                      <div
-                        style={{
-                          display:'flex',
-                          alignItems:'center',
-                          justifyContent:'center',
-                          gap:5
-                        }}
-                      >
+                    <td style={{...cellOutline('middle'),padding:'9px 4px'}}>
+                      <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:7}}>
                         <SquadLogo
-                          logoPath={
-                            r.squads
-                              ?.logo_path
-                          }
-                          nflAbbreviation={
-                            r.squads
-                              ?.nfl_teams
-                              ?.abbreviation
-                          }
-                          squadName={
-                            r.squads
-                              ?.squad_name
-                          }
-                          size={24}
+                          logoPath={r.squads?.logo_path}
+                          nflAbbreviation={r.squads?.nfl_teams?.abbreviation}
+                          squadName={r.squads?.squad_name}
+                          size={22}
                         />
-
-                        <b>
-                          {
-                            r.squads
-                              ?.squad_name
-                          }
-                        </b>
+                        <TwoLineSquadName name={r.squads?.squad_name}/>
                       </div>
                     </td>
 
@@ -1300,17 +1283,11 @@ function GroupCard({
                       }
                     </td>
 
-                    <td style={cellOutline('middle')}>
+                    <td style={cellOutline('last')}>
                       {
                         r.total_error
                         ?? '—'
                       }
-                    </td>
-
-                    <td style={cellOutline('last')}>
-                      {signed(
-                        r.season_ats_margin
-                      )}
                     </td>
                   </tr>
                 )

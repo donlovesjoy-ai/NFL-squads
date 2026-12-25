@@ -158,7 +158,7 @@ export default async function Schedule({searchParams}:{searchParams:Promise<{wee
   if(gameIds.length){
     const {data:picks}=await supabase
       .from('picks')
-      .select('squad_id,game_id,selection_team_id,result,revealed,is_missed,ats_margin')
+      .select('squad_id,game_id,selection_team_id,result,revealed,is_missed,ats_margin,game_total_prediction')
       .in('game_id',gameIds)
     weekPicks=picks||[]
   }
@@ -272,12 +272,20 @@ export default async function Schedule({searchParams}:{searchParams:Promise<{wee
                         const pickedHome=Number(pick.selection_team_id)===Number(g.home_team_id)
                         const pickedTeam=pickedHome ? g.home : g.away
                         const teamLabel=pickedTeam?.abbreviation || pickedTeam?.name || 'Pick'
+                        // Show the saved playoff total only once the game has
+                        // kicked off. Keep the regular-season display unchanged.
+                        const playoffTotal=Number(g.nfl_week)>=16 &&
+                          Number(g.nfl_week)<=18 &&
+                          pick.game_total_prediction!==null &&
+                          pick.game_total_prediction!==undefined
+                            ? ` (${Number(pick.game_total_prediction)})`
+                            : ''
                         if(g.status==='final'){
                           const margin=Number(pick.ats_margin ?? 0)
                           const color=margin>0 ? 'green' : margin<0 ? 'red' : '#1565c0'
-                          return <b style={{color}}>{teamLabel} {margin>0 ? '+' : ''}{margin}</b>
+                          return <b style={{color}}>{teamLabel}{playoffTotal} {margin>0 ? '+' : ''}{margin}</b>
                         }
-                        return <b>{teamLabel}</b>
+                        return <b>{teamLabel}{playoffTotal}</b>
                       })()}</td>
                     </tr>
                   )

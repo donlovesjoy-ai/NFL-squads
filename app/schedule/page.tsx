@@ -262,7 +262,7 @@ export default async function Schedule({searchParams}:{searchParams:Promise<{wee
                       <td style={{...bodyCell,whiteSpace:'nowrap'}}>{(()=>{
                         if(!kickedOff) return pick && !pick.is_missed ? <span style={{color:'green',fontWeight:700,fontSize:'1.15rem'}}>✓</span> : <span className="muted">—</span>
                         if(pick?.is_missed){
-                          if(g.status==='final'){
+                          if(g.status==='final' && Number(g.nfl_week)<16){
                             const margin=Number(pick.ats_margin ?? 0)
                             return <b style={{color:margin<0 ? 'red' : margin>0 ? 'green' : '#1565c0'}}>NO PICK {margin>0 ? '+' : ''}{margin}</b>
                           }
@@ -281,9 +281,21 @@ export default async function Schedule({searchParams}:{searchParams:Promise<{wee
                             ? ` (${Number(pick.game_total_prediction)})`
                             : ''
                         if(g.status==='final'){
+                          if(Number(g.nfl_week)>=16 && Number(g.nfl_week)<=18){
+                            const predictedTotal=pick.game_total_prediction
+                            const actualTotal=g.home_score!==null && g.away_score!==null
+                              ? Number(g.home_score)+Number(g.away_score)
+                              : null
+                            const difference=predictedTotal!==null &&
+                              predictedTotal!==undefined &&
+                              actualTotal!==null
+                                ? Math.abs(Number(predictedTotal)-actualTotal)
+                                : null
+                            return <b>{teamLabel}{playoffTotal}{difference!==null ? ` Diff ${difference}` : ''}</b>
+                          }
                           const margin=Number(pick.ats_margin ?? 0)
                           const color=margin>0 ? 'green' : margin<0 ? 'red' : '#1565c0'
-                          return <b style={{color}}>{teamLabel}{playoffTotal} {margin>0 ? '+' : ''}{margin}</b>
+                          return <b style={{color}}>{teamLabel} {margin>0 ? '+' : ''}{margin}</b>
                         }
                         return <b>{teamLabel}{playoffTotal}</b>
                       })()}</td>

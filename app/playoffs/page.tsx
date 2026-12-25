@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Nav } from '../components'
 import SquadLogo from '../components/SquadLogo'
 import RoundCarousel from './RoundCarousel'
+import LiveRefresh from '../schedule/LiveRefresh'
 
 function money(
   n:number
@@ -256,6 +257,7 @@ export default async function Playoffs(){
             squad_name,
             user_id,
             logo_path,
+            nfl_team_id,
 
             nfl_teams(
               abbreviation
@@ -319,8 +321,55 @@ export default async function Playoffs(){
         )
     ])
 
-  const rows=
-    (entries||[]) as any[]
+  // Read live picks and scores instead of waiting for grading to refresh metrics.
+  const roundRows=(entries||[]) as any[]
+  const squadIds=[...new Set(roundRows.map(r=>Number(r.squad_id)))]
+  const [{data:playoffGames},{data:playoffPicks}]=await Promise.all([
+    supabase.from('games')
+      .select('id,nfl_week,status,kickoff_time,home_team_id,away_team_id,home_score,away_score')
+      .eq('season_year',2026).gte('nfl_week',16).lte('nfl_week',18),
+    supabase.from('picks')
+      .select('squad_id,game_id,result,is_missed,game_total_prediction')
+      .in('squad_id',squadIds.length ? squadIds : [-1])
+  ])
+  const currentGames=(playoffGames||[]) as any[]
+  const gamesByTeamWeek=new Map<string,any>()
+  for(const g of currentGames){
+    gamesByTeamWeek.set(`${g.home_team_id}:${g.nfl_week}`,g)
+    gamesByTeamWeek.set(`${g.away_team_id}:${g.nfl_week}`,g)
+  }
+  const pickBySquadGame=new Map(
+    ((playoffPicks||[]) as any[]).map(p=>[`${p.squad_id}:${p.game_id}`,p])
+  )
+  const now=Date.now()
+  const refreshNeeded=currentGames.some(g=>{
+    const status=String(g.status||'').toLowerCase()
+    if(status==='live') return true
+    if(status==='final') return false
+    const kickoff=new Date(g.kickoff_time).getTime()
+    return kickoff>=now-6*60*60*1000 && kickoff<=now+6*60*60*1000
+  })
+  const rows=roundRows.map(r=>{
+    const game=gamesByTeamWeek.get(`${r.squads?.nfl_team_id}:${r.nfl_week}`)
+    const final=String(game?.status||'').toLowerCase()==='final' &&
+      game?.home_score!=null && game?.away_score!=null
+    const started=game && (final ||
+      String(game.status).toLowerCase()==='live' ||
+      new Date(game.kickoff_time).getTime()<=now)
+    const pick=game ? pickBySquadGame.get(`${r.squad_id}:${game.id}`) : null
+    const actual=final ? Number(game.home_score)+Number(game.away_score) : null
+    const prediction=pick?.game_total_prediction
+    return {
+      ...r,
+      game_final:final,
+      result_code:final ? String(pick?.result||r.result_code||'').toUpperCase() : null,
+      game_total_prediction:started && prediction!=null
+        ? Number(prediction) : (final ? r.game_total_prediction : null),
+      total_error:final && prediction!=null && actual!==null
+        ? Math.abs(Number(prediction)-actual)
+        : (final && r.total_error!=null ? Math.abs(Number(r.total_error)) : null),
+    }
+  })
 
   const championship=
     rows.filter(
@@ -350,6 +399,7 @@ export default async function Playoffs(){
 
   return (
     <main className="wrap">
+      <LiveRefresh enabled={refreshNeeded}/>
 
       <div
         className="top"
@@ -963,27 +1013,15 @@ function BracketSection({
                           r.group_code===
                           code
                       )
-                      .sort(
-                        (a:any,b:any)=>
-                          (
-                            Number(
-                              a.group_rank||
-                              999
-                            )-
-                            Number(
-                              b.group_rank||
-                              999
-                            )
-                          ) ||
-                          (
-                            Number(
-                              a.squad_id
-                            )-
-                            Number(
-                              b.squad_id
-                            )
-                          )
-                      )
+                      .sort((a:any,b:any)=>{
+                        const complete=weekRows.filter((r:any)=>r.group_code===code)
+                          .every((r:any)=>r.game_final===true)
+                        if(complete && a.group_rank!=null && b.group_rank!=null)
+                          return Number(a.group_rank)-Number(b.group_rank)
+                        const tier=(r:any)=>r.result_code==='W' ? 0 :
+                          r.result_code==='L' ? 2 : 1
+                        return tier(a)-tier(b) || Number(a.squad_id)-Number(b.squad_id)
+                      })
 
                   return (
                     <GroupCard
@@ -998,6 +1036,8 @@ function BracketSection({
                       }
                       mySquadId={mySquadId}
                       expectedSize={week===16 ? 8 : week===17 ? 4 : 2}
+                      allFinal={groupRows.length===(week===16 ? 8 : week===17 ? 4 : 2) &&
+                        groupRows.every((r:any)=>r.game_final===true)}
                     />
                   )
                 }
@@ -1085,12 +1125,14 @@ function GroupCard({
   title,
   rows,
   mySquadId,
-  expectedSize
+  expectedSize,
+  allFinal
 }:{
   title:string
   rows:any[]
   mySquadId:number|null
   expectedSize:number
+  allFinal:boolean
 }){
   return (
     <div
@@ -1192,8 +1234,7 @@ function GroupCard({
                         ...cellOutline('first')
                       }}
                     >
-                      {r.group_rank
-                        ?? '—'}
+                      {allFinal ? (r.group_rank ?? '—') : '—'}
                     </td>
 
                     <td style={{...cellOutline('middle'),padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>
@@ -1242,8 +1283,7 @@ function GroupCard({
 
                     <td style={{...cellOutline('last'),textAlign:'center',verticalAlign:'middle',fontVariantNumeric:'tabular-nums'}}>
                       {
-                        r.total_error
-                        ?? '—'
+                        r.total_error==null ? '—' : Math.abs(Number(r.total_error))
                       }
                     </td>
                   </tr>

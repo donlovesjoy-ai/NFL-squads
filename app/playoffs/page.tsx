@@ -1018,9 +1018,19 @@ function BracketSection({
                           .every((r:any)=>r.game_final===true)
                         if(complete && a.group_rank!=null && b.group_rank!=null)
                           return Number(a.group_rank)-Number(b.group_rank)
+                        // During an active round, show wins first, unfinished
+                        // games (including pushes) next, and losses last.
+                        // Within a completed-result tier, the smallest
+                        // absolute game-total difference is displayed first.
                         const tier=(r:any)=>r.result_code==='W' ? 0 :
                           r.result_code==='L' ? 2 : 1
-                        return tier(a)-tier(b) || Number(a.squad_id)-Number(b.squad_id)
+                        const tierDifference=tier(a)-tier(b)
+                        if(tierDifference!==0) return tierDifference
+                        const aDiff=a.total_error==null ? Number.POSITIVE_INFINITY :
+                          Math.abs(Number(a.total_error))
+                        const bDiff=b.total_error==null ? Number.POSITIVE_INFINITY :
+                          Math.abs(Number(b.total_error))
+                        return aDiff-bDiff || Number(a.squad_id)-Number(b.squad_id)
                       })
 
                   return (

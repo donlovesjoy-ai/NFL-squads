@@ -212,6 +212,15 @@ export default async function SquadSchedule({
   ])
 
   const schedule:any[]=scheduleRows||[]
+  // Use the latest completed-game cumulative record for the squad card.
+  // The standings page remains a frozen regular-season snapshot.
+  const latestCompletedRecord=[...schedule]
+    .filter((row:any)=>
+      row.week_complete===true &&
+      row.record_wins!==null &&
+      row.record_losses!==null
+    )
+    .sort((a:any,b:any)=>Number(b.nfl_week)-Number(a.nfl_week))[0]
   const streak=currentStreak(schedule)
   const leagueSquads:any[]=leagueSquadData||[]
   const squadByNflTeam=new Map<number,any>()
@@ -363,9 +372,9 @@ export default async function SquadSchedule({
 
         <div style={{fontSize:'1rem',fontWeight:800}}>
           {recordText(
-            squadStanding?.wins,
-            squadStanding?.losses,
-            squadStanding?.pushes
+            latestCompletedRecord?.record_wins ?? squadStanding?.wins,
+            latestCompletedRecord?.record_losses ?? squadStanding?.losses,
+            latestCompletedRecord?.record_pushes ?? squadStanding?.pushes
           )}
         </div>
 

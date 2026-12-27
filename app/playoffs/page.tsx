@@ -442,7 +442,9 @@ export default async function Playoffs(){
           id:`clinched-${week+1}-${candidate.squad_id}`,
           nfl_week:week+1,
           group_code:destination,
-          clinched_side:upper ? 'upper' : 'lower',
+          // Asterisk belongs only to the round in which the spot was clinched.
+          // The next round starts clean until its own results determine a clinch.
+          clinched_side:null,
           status:'pending',
           group_rank:null,
           result_code:null,

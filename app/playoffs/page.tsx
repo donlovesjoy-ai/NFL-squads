@@ -371,15 +371,94 @@ export default async function Playoffs(){
     }
   })
 
+  // Display mathematically clinched next-round positions before the
+  // commissioner grades the entire week. This is presentation-only:
+  // official ranks, payouts and playoff_round_entries remain untouched.
+  const rowsWithClinched=[...rows]
+  const nextGroup=(code:string,upper:boolean)=>{
+    const groups:Record<string,[string,string]>={
+      '1-8':['1-4','5-8'],
+      '9-16':['9-12','13-16'],
+      '1-4':['1-2','3-4'],
+      '5-8':['5-6','7-8'],
+      '9-12':['9-10','11-12'],
+      '13-16':['13-14','15-16']
+    }
+    return groups[code]?.[upper ? 0 : 1] ?? null
+  }
+  for(const week of [16,17]){
+    const weekRows=rowsWithClinched.filter(r=>Number(r.nfl_week)===week)
+    const groupCodes=[...new Set(weekRows.map(r=>String(r.group_code)))]
+    for(const code of groupCodes){
+      const group=weekRows.filter(r=>r.group_code===code)
+      const expected=week===16 ? 8 : 4
+      if(group.length!==expected) continue
+      const cutoff=expected/2
+      // Missed picks rank behind played picks. Otherwise the ordering is
+      // Win > Push > Loss, then smallest absolute total difference.
+      const finished=(r:any)=>r.game_final===true &&
+        (r.is_missed===true || (
+          ['W','P','L'].includes(r.result_code) &&
+          r.total_error!=null && Number.isFinite(Number(r.total_error))
+        ))
+      const compare=(a:any,b:any)=>{
+        if(a.is_missed!==b.is_missed) return a.is_missed ? -1 : 1
+        if(a.is_missed && b.is_missed) return 0
+        const rank=(r:any)=>r.result_code==='W' ? 2 :
+          r.result_code==='P' ? 1 : 0
+        if(rank(a)!==rank(b)) return rank(a)>rank(b) ? 1 : -1
+        const diffA=Math.abs(Number(a.total_error))
+        const diffB=Math.abs(Number(b.total_error))
+        return diffA<diffB ? 1 : diffA>diffB ? -1 : 0
+      }
+      for(const candidate of group){
+        if(!finished(candidate)) continue
+        // Exact ties are treated as unresolved because ATS and further
+        // tiebreakers may still determine which side advances.
+        const definiteAhead=group.filter(other=>
+          other.squad_id!==candidate.squad_id &&
+          finished(other) && compare(other,candidate)>0
+        ).length
+        const possibleAhead=group.filter(other=>
+          other.squad_id!==candidate.squad_id &&
+          (!finished(other) || compare(other,candidate)>=0)
+        ).length
+        const upper=possibleAhead<cutoff
+          ? true
+          : definiteAhead>=cutoff ? false : null
+        if(upper===null) continue
+        const destination=nextGroup(code,upper)
+        if(!destination) continue
+        if(rowsWithClinched.some(r=>
+          Number(r.nfl_week)===week+1 &&
+          Number(r.squad_id)===Number(candidate.squad_id)
+        )) continue
+        rowsWithClinched.push({
+          ...candidate,
+          id:`clinched-${week+1}-${candidate.squad_id}`,
+          nfl_week:week+1,
+          group_code:destination,
+          status:'pending',
+          group_rank:null,
+          result_code:null,
+          total_error:null,
+          game_total_prediction:null,
+          game_final:false,
+          is_missed:false
+        })
+      }
+    }
+  }
+
   const championship=
-    rows.filter(
+    rowsWithClinched.filter(
       (r:any)=>
         r.bracket_type===
         'championship'
     )
 
   const consolation=
-    rows.filter(
+    rowsWithClinched.filter(
       (r:any)=>
         r.bracket_type===
         'consolation'

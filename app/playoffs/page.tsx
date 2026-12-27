@@ -362,6 +362,7 @@ export default async function Playoffs(){
     return {
       ...r,
       game_final:final,
+      is_missed:pick?.is_missed===true,
       result_code:final ? String(pick?.result||r.result_code||'').toUpperCase() : null,
       game_total_prediction:started && prediction!=null
         ? Number(prediction) : (final ? r.game_total_prediction : null),

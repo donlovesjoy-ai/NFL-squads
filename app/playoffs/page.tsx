@@ -1279,15 +1279,6 @@ function GroupCard({
           </thead>
 
           <tbody>
-            {Array.from({length:Math.max(0,expectedSize-rows.length)},(_,index)=>(
-              <tr key={`pending-${index}`} style={{height:43}}>
-                <td style={{textAlign:'center',opacity:0.3}}>—</td>
-                <td style={{textAlign:'center'}}></td>
-                <td style={{textAlign:'center'}}></td>
-                <td style={{textAlign:'center'}}></td>
-                <td style={{textAlign:'center'}}></td>
-              </tr>
-            ))}
             {rows.map(
               (r:any)=>{
 
@@ -1380,6 +1371,15 @@ function GroupCard({
                 )
               }
             )}
+            {Array.from({length:Math.max(0,expectedSize-rows.length)},(_,index)=>(
+              <tr key={`pending-${index}`} style={{height:43}}>
+                <td style={{textAlign:'center',opacity:0.3}}>—</td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+                <td style={{textAlign:'center'}}></td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

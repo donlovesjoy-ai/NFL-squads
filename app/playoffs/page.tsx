@@ -430,6 +430,9 @@ export default async function Playoffs(){
         if(upper===null) continue
         const destination=nextGroup(code,upper)
         if(!destination) continue
+        // Match the Standings-page clinching indicators: green for the
+        // upper placement half, red for the lower placement half.
+        candidate.clinched_side=upper ? 'upper' : 'lower'
         if(rowsWithClinched.some(r=>
           Number(r.nfl_week)===week+1 &&
           Number(r.squad_id)===Number(candidate.squad_id)
@@ -439,6 +442,7 @@ export default async function Playoffs(){
           id:`clinched-${week+1}-${candidate.squad_id}`,
           nfl_week:week+1,
           group_code:destination,
+          clinched_side:upper ? 'upper' : 'lower',
           status:'pending',
           group_rank:null,
           result_code:null,
@@ -1326,6 +1330,21 @@ function GroupCard({
                           squadName={r.squads?.squad_name}
                           size={22}
                         />
+                        {r.clinched_side && (
+                          <span
+                            title={r.clinched_side==='upper'
+                              ? 'Clinched upper placement group'
+                              : 'Clinched lower placement group'}
+                            aria-label={r.clinched_side==='upper'
+                              ? 'Clinched upper placement group'
+                              : 'Clinched lower placement group'}
+                            style={{
+                              fontWeight:900,
+                              color:r.clinched_side==='upper' ? '#16803c' : '#c62828',
+                              flexShrink:0
+                            }}
+                          >*</span>
+                        )}
                         <Link
                           href={`/squads/${r.squad_id}`}
                           aria-label={`View ${r.squads?.squad_name || 'squad'} team page`}

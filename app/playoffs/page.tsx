@@ -248,6 +248,7 @@ export default async function Playoffs(){
           actual_game_total,
           total_error,
           season_ats_margin,
+          coin_toss_winner,
           group_rank,
           final_place,
           status,
@@ -1092,32 +1093,50 @@ function BracketSection({
               {groups.map(
                 code=>{
 
-                  const groupRows=
-                    weekRows
-                      .filter(
-                        (r:any)=>
-                          r.group_code===
-                          code
-                      )
-                      .sort((a:any,b:any)=>{
-                        const complete=weekRows.filter((r:any)=>r.group_code===code)
-                          .every((r:any)=>r.game_final===true)
-                        if(complete && a.group_rank!=null && b.group_rank!=null)
-                          return Number(a.group_rank)-Number(b.group_rank)
-                        // During an active round, show wins first, unfinished
-                        // games (including pushes) next, and losses last.
-                        // Within a completed-result tier, the smallest
-                        // absolute game-total difference is displayed first.
-                        const tier=(r:any)=>r.result_code==='W' ? 0 :
-                          r.result_code==='L' ? 2 : 1
-                        const tierDifference=tier(a)-tier(b)
-                        if(tierDifference!==0) return tierDifference
-                        const aDiff=a.total_error==null ? Number.POSITIVE_INFINITY :
-                          Math.abs(Number(a.total_error))
-                        const bDiff=b.total_error==null ? Number.POSITIVE_INFINITY :
-                          Math.abs(Number(b.total_error))
-                        return aDiff-bDiff || Number(a.squad_id)-Number(b.squad_id)
-                      })
+                  const expectedSize=week===16 ? 8 : week===17 ? 4 : 2
+                  const group=weekRows.filter((r:any)=>r.group_code===code)
+                  const allFinal=group.length===expectedSize &&
+                    group.every((r:any)=>r.game_final===true)
+                  // Mirror the playoff grading order. Finished groups get
+                  // display ranks immediately, even before a grading pass
+                  // stores group_rank in the database.
+                  const groupRows=[...group].sort((a:any,b:any)=>{
+                    if(allFinal){
+                      if(a.group_rank!=null && b.group_rank!=null)
+                        return Number(a.group_rank)-Number(b.group_rank)
+                      if(Boolean(a.is_missed)!==Boolean(b.is_missed))
+                        return a.is_missed ? 1 : -1
+                      const resultRank=(r:any)=>r.result_code==='W' ? 3 :
+                        r.result_code==='P' ? 2 :
+                        r.result_code==='L' ? 1 : 0
+                      const resultDiff=resultRank(b)-resultRank(a)
+                      if(resultDiff!==0) return resultDiff
+                      const aError=a.total_error==null ? Number.POSITIVE_INFINITY :
+                        Math.abs(Number(a.total_error))
+                      const bError=b.total_error==null ? Number.POSITIVE_INFINITY :
+                        Math.abs(Number(b.total_error))
+                      if(aError!==bError) return aError-bError
+                      const atsDiff=Number(b.season_ats_margin??0)-Number(a.season_ats_margin??0)
+                      if(atsDiff!==0) return atsDiff
+                      if(Boolean(a.coin_toss_winner)!==Boolean(b.coin_toss_winner))
+                        return a.coin_toss_winner ? -1 : 1
+                      return Number(a.squad_id)-Number(b.squad_id)
+                    }
+                    // Active group: wins, unfinished games, losses; within a
+                    // completed-result tier, smaller difference appears first.
+                    const tier=(r:any)=>r.result_code==='W' ? 0 :
+                      r.result_code==='L' ? 2 : 1
+                    const tierDifference=tier(a)-tier(b)
+                    if(tierDifference!==0) return tierDifference
+                    const aDiff=a.total_error==null ? Number.POSITIVE_INFINITY :
+                      Math.abs(Number(a.total_error))
+                    const bDiff=b.total_error==null ? Number.POSITIVE_INFINITY :
+                      Math.abs(Number(b.total_error))
+                    return aDiff-bDiff || Number(a.squad_id)-Number(b.squad_id)
+                  }).map((r:any,index:number)=>({
+                    ...r,
+                    display_rank:allFinal ? (r.group_rank ?? index+1) : null
+                  }))
 
                   return (
                     <GroupCard
@@ -1131,9 +1150,8 @@ function BracketSection({
                         groupRows
                       }
                       mySquadId={mySquadId}
-                      expectedSize={week===16 ? 8 : week===17 ? 4 : 2}
-                      allFinal={groupRows.length===(week===16 ? 8 : week===17 ? 4 : 2) &&
-                        groupRows.every((r:any)=>r.game_final===true)}
+                      expectedSize={expectedSize}
+                      allFinal={allFinal}
                     />
                   )
                 }
@@ -1321,7 +1339,7 @@ function GroupCard({
                         ...cellOutline('first')
                       }}
                     >
-                      {allFinal ? (r.group_rank ?? '—') : '—'}
+                      {allFinal ? (r.display_rank ?? '—') : '—'}
                     </td>
 
                     <td style={{...cellOutline('middle'),padding:'9px 4px',textAlign:'center',verticalAlign:'middle'}}>

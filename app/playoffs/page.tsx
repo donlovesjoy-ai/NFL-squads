@@ -481,6 +481,14 @@ export default async function Playoffs(){
   const mySquadId=myEntry
     ? Number(myEntry.squad_id)
     : null
+  // Week 17 starts Monday Dec 28, 2026, and Week 18 starts
+  // Monday Jan 4, 2027 (midnight Eastern). Open both matrices on the
+  // current playoff week without moving users who swipe manually.
+  const currentTime=Date.now()
+  const defaultPlayoffIndex=
+    currentTime>=Date.parse('2027-01-04T05:00:00Z') ? 2 :
+    currentTime>=Date.parse('2026-12-28T05:00:00Z') ? 1 : 0
+
   // Match Standings: show the signed-in owner's matrix first.
   const ownConsolation=myEntry?.bracket_type==='consolation'
 
@@ -547,6 +555,7 @@ export default async function Playoffs(){
               mySquadId={mySquadId}
               placements={(placements||[]) as any[]}
               startPlace={matrix.title==='Championship Matrix' ? 1 : 9}
+              defaultPlayoffIndex={defaultPlayoffIndex}
             />
           ))}
         </>
@@ -1006,7 +1015,8 @@ function BracketSection({
   entries,
   mySquadId,
   placements,
-  startPlace
+  startPlace,
+  defaultPlayoffIndex
 }:{
   title:string
   subtitle:string
@@ -1014,6 +1024,7 @@ function BracketSection({
   mySquadId:number|null
   placements:any[]
   startPlace:number
+  defaultPlayoffIndex:number
 }){
   const weeks=[
     16,
@@ -1049,7 +1060,7 @@ function BracketSection({
         </div>
       </div>
 
-      <RoundCarousel labels={['Week 16','Week 17','Week 18','Payouts']}>
+      <RoundCarousel labels={['Week 16','Week 17','Week 18','Payouts']} defaultIndex={defaultPlayoffIndex}>
       {weeks.map(
         week=>{
 

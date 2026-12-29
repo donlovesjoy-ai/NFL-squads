@@ -1,13 +1,23 @@
 'use client'
 
-import { Children, useRef, useState, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 
 /** Swipeable playoff rounds followed by the payout list. */
-export default function RoundCarousel({ children, labels }: { children: ReactNode; labels: string[] }) {
+export default function RoundCarousel({ children, labels, defaultIndex = 0 }: { children: ReactNode; labels: string[]; defaultIndex?: number }) {
   const panels = Children.toArray(children)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useState(defaultIndex)
   const total = panels.length
+
+  // Position the carousel on its current playoff week when it first mounts.
+  // Leave subsequent manual swipes and arrow navigation alone.
+  useEffect(() => {
+    const viewport = scrollRef.current
+    if (!viewport) return
+    const index = Math.max(0, Math.min(total - 1, defaultIndex))
+    viewport.scrollLeft = viewport.clientWidth * index
+    setActive(index)
+  }, [defaultIndex, total])
 
   function goTo(index: number) {
     const next = Math.max(0, Math.min(total - 1, index))

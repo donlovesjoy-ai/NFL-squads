@@ -350,7 +350,7 @@ export default async function Playoffs(){
     const kickoff=new Date(g.kickoff_time).getTime()
     return kickoff>=now-6*60*60*1000 && kickoff<=now+6*60*60*1000
   })
-  const rows=roundRows.map(r=>{
+  const withCurrentGameMetrics=(r:any)=>{
     const game=gamesByTeamWeek.get(`${r.squads?.nfl_team_id}:${r.nfl_week}`)
     const final=String(game?.status||'').toLowerCase()==='final' &&
       game?.home_score!=null && game?.away_score!=null
@@ -371,7 +371,8 @@ export default async function Playoffs(){
         ? Math.abs(Number(prediction)-actual)
         : (final && r.total_error!=null ? Math.abs(Number(r.total_error)) : null),
     }
-  })
+  }
+  const rows=roundRows.map(withCurrentGameMetrics)
 
   // Display mathematically clinched next-round positions before the
   // commissioner grades the entire week. This is presentation-only:
@@ -438,13 +439,14 @@ export default async function Playoffs(){
           Number(r.nfl_week)===week+1 &&
           Number(r.squad_id)===Number(candidate.squad_id)
         )) continue
-        rowsWithClinched.push({
+        // Next-round preview entries must use that week's actual game
+        // and pick data, just like rows already stored in the database.
+        rowsWithClinched.push(withCurrentGameMetrics({
           ...candidate,
           id:`clinched-${week+1}-${candidate.squad_id}`,
           nfl_week:week+1,
           group_code:destination,
-          // Asterisk belongs only to the round in which the spot was clinched.
-          // The next round starts clean until its own results determine a clinch.
+          // A new round starts without the prior week's clinching asterisk.
           clinched_side:null,
           status:'pending',
           group_rank:null,
@@ -453,7 +455,7 @@ export default async function Playoffs(){
           game_total_prediction:null,
           game_final:false,
           is_missed:false
-        })
+        }))
       }
     }
   }
